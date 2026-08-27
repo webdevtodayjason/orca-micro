@@ -1,5 +1,8 @@
 name: CI
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
@@ -115,29 +118,6 @@ jobs:
           print(bundle["text"])
           PY
 
-  # Supplementary: 3.9 and 3.10 on macOS need an x86_64 runner, because
-  # actions/setup-python publishes no macOS arm64 builds for them. Kept
-  # non-blocking on purpose - the pure-logic 3.9/3.10 coverage is in
-  # test-linux, and this job's only job is to catch a macOS-specific
-  # regression on an old interpreter. When macos-13 is retired, delete this
-  # job; do not delete the 3.9 entries in test-linux.
-  test-macos-legacy:
-    name: macos (x86_64) · py${{ matrix.python-version }}
-    runs-on: macos-13
-    continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.9", "3.10"]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install
-        run: pip install -e ".[dev]"
-      - name: Test
-        run: pytest -q
 
   # Catches packaging breakage on the PR that causes it rather than on release
   # day: a missing package-data file (default_keymap.json, the web UI assets)
@@ -160,6 +140,8 @@ jobs:
           python -m venv /tmp/clean
           /tmp/clean/bin/pip install dist/*.whl
           /tmp/clean/bin/freemicro --version
+          /tmp/clean/bin/freemicro orca-focus --help
+          /tmp/clean/bin/python -c "import json; from importlib.resources import files; p = json.loads(files('freemicro').joinpath('profiles/ChatGPT-Orca-profile.json').read_text()); assert p['profile']['layers'][1]['layout']['base'][0][0]['keycode'] == 'SA_1'"
           /tmp/clean/bin/freemicro renderers
           # The shipped default config must survive packaging.
           /tmp/clean/bin/freemicro keys --list > /dev/null

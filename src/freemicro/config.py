@@ -2,9 +2,9 @@
 
 The config file lives at ``~/.freemicro/config.json``. Its *shape* deliberately
 mirrors OpenMicro's (per-layer ``color`` + ``bindings``, plus ``workflows``)
-so layouts are familiar and, where possible, interoperable. Only the top-level
-``renderers``, ``state`` and ``palette`` keys are consumed by the runtime; the
-input-related keys are read by the (host-side) input tooling and are otherwise
+so layouts are familiar and, where possible, interoperable. The runtime reads
+the top-level ``renderers``, ``state``, ``palette`` and ``integrations`` keys;
+the input-related keys are read by the host-side input tooling and are otherwise
 carried through untouched.
 """
 
@@ -52,6 +52,20 @@ DEFAULT_CONFIG: dict = {
     },
     # Optional colour overrides, state -> [r, g, b].
     "palette": {},
+    "integrations": {
+        "orca": {
+            # Opt-in. `freemicro run --orca` enables it for one run without
+            # editing this file; the daemon reads this persistent setting.
+            "enabled": False,
+            # Zero-based device layer: 1 means the second touch-selected layer.
+            # FreeMicro stays completely quiet on every other layer, leaving
+            # ChatGPT/Input's keys and lighting untouched.
+            "layer_index": 1,
+            "poll_seconds": 2.0,
+            "status_poll_seconds": 0.75,
+            "timeout_seconds": 5.0,
+        }
+    },
 }
 
 

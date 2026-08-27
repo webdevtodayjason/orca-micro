@@ -93,6 +93,12 @@ def _installed_with_pipx() -> bool:
 
 def cmd_update(args: argparse.Namespace) -> int:
     """Upgrade FreeMicro to the latest release, or check whether one exists."""
+    if "+orca." in __version__:
+        print(f"Orca Micro source build: {__version__}")
+        print("Update the orca-micro checkout with git pull --ff-only, then "
+              "reinstall that checkout if needed. No update check was performed.")
+        print("This derivative does not update from upstream FreeMicro on PyPI.")
+        return 0
     import subprocess
 
     print(f"  installed: freemicro {__version__}")
@@ -2272,6 +2278,40 @@ def cmd_run(args: argparse.Namespace) -> int:
     return result
 
 
+def cmd_orca_focus(args: argparse.Namespace) -> int:
+    """Focus one of the six stable Orca slots without touching the pad.
+
+    Work Louder Input invokes this from an ordinary-layer Smart Action. The
+    long-running bridge owns lighting; this short command reads Orca, reuses
+    the bridge's persisted slot assignment, and exits after switching the
+    exact terminal handle.
+    """
+    from freemicro import focus, padconfig
+    from freemicro.agentkeys import resolve_slots
+    from freemicro.input.actions import best_backend
+    from freemicro.integrations.orca import OrcaProvider
+    from freemicro.state import slots as slot_cache
+
+    index = int(args.slot) - 1
+    provider = OrcaProvider(enabled=True)
+    provider.set_active(True)
+    sessions = provider.poll(force=True)
+    if provider.error:
+        print(f"Orca is unavailable: {provider.error}", file=sys.stderr)
+        return 1
+    try:
+        config = padconfig.load().agent_keys
+    except Exception:  # noqa: BLE001 - built-in slot policy is a safe fallback
+        config = None
+    slots = resolve_slots(config, sessions, previous=slot_cache.load())
+    plan = focus.plan_for_slot(index, slots=slots)
+    if not focus.perform(plan, best_backend()):
+        print(plan.describe(), file=sys.stderr)
+        return 1
+    print(plan.describe())
+    return 0
+
+
 def _alert_project(sessions, state: AgentState) -> str:
     """A short project name for an alert about ``state``, or ``""``.
 
@@ -2320,6 +2360,7 @@ def _run_pipeline(
     from freemicro.device import close_shared, run_with_reconnect
     from freemicro.input.actions import RecordingBackend, best_backend
     from freemicro.input.bridge import Bridge, JoystickTracker
+    from freemicro.integrations.orca import OrcaProvider
     from freemicro.lighting_owner import (
         REASON_CONFIG,
         REASON_CONFIG_BROKEN,
@@ -2331,6 +2372,9 @@ def _run_pipeline(
     from freemicro.renderers.micro_leds import MicroLedsRenderer
 
     cfg = Config.load()
+    orca = OrcaProvider.from_config(
+        cfg.raw, force_enabled=bool(getattr(args, "orca", False))
+    )
     pad = _load_pad(args)
     if pad is None:
         return 2
@@ -2382,6 +2426,7 @@ def _run_pipeline(
 
         frontmost = FrontmostWatcher(interval=pad.profile_poll_ms / 1000.0)
     last: AgentState | None = None
+    active_device = None
     override = Path(args.config).expanduser() if getattr(args, "config", None) else None
     config_watcher = staleness.ConfigWatcher(
         path=staleness.config_watch_path(pad, override),
@@ -2390,7 +2435,8 @@ def _run_pipeline(
 
     def rebuild(dev) -> None:
         """(Re)attach the LED renderer to a freshly opened device."""
-        nonlocal renderers, last
+        nonlocal renderers, last, active_device
+        active_device = dev
         renderers = []
         leds = MicroLedsRenderer(device=dev, config=pad, ownership=ownership)
         # Kept in the list even with lighting off: it renders nothing and
@@ -2463,7 +2509,9 @@ def _run_pipeline(
             )
 
     def dropped() -> None:
-        nonlocal renderers, last
+        nonlocal renderers, last, active_device
+        active_device = None
+        orca.disconnected()
         renderers = []
         last = None
         owner.attach(None)
@@ -2490,6 +2538,10 @@ def _run_pipeline(
     else:
         print("LEDs:   OFF - FreeMicro does not take over your pad uninvited.")
         print("        Turn them on once:  freemicro lights --enable")
+    if orca.enabled:
+        print(
+            f"Orca:   layer {orca.layer_index + 1}; silent on every other layer"
+        )
     advice = coexist_advice(pad.lighting, vendor_running=vendor_app_running())
     for line in advice.splitlines():
         print(f"        {line}")
@@ -2501,6 +2553,32 @@ def _run_pipeline(
 
     def tick() -> None:
         nonlocal last
+        if orca.enabled:
+            request = orca.status_request()
+            if request is not None and active_device is not None:
+                try:
+                    active_device.send(request)
+                except Exception:  # noqa: BLE001 - reconnect owns device errors
+                    orca.disconnected()
+            active_change = orca.take_active_change()
+            if active_change is not None:
+                state = "active" if active_change else "released"
+                print(
+                    f"  [orca] layer {orca.layer_index + 1} {state}", flush=True
+                )
+                last = None
+                if active_change:
+                    for renderer in renderers:
+                        invalidate = getattr(renderer, "invalidate", None)
+                        if callable(invalidate):
+                            invalidate()
+            if not orca.active:
+                # Do not poll LightingOwner or render: both may write. The
+                # ChatGPT/Input layer retains complete ownership until the
+                # touch sensor brings the configured Orca layer back.
+                reload_config()
+                return
+            orca.poll()
         # Before rendering, not after: a reassert clears the renderer's dedupe
         # cache, so acting on it here means the resend happens in *this* tick.
         for event in owner.poll():
@@ -2548,7 +2626,21 @@ def _run_pipeline(
         # the renderer. At the 1s poll that is a scan a second saved; more
         # importantly the pad and the state line cannot be drawn from two
         # separate reads that disagree.
-        state, sessions = store.resolved_and_sessions()
+        if orca.enabled:
+            sessions = list(orca.sessions)
+            state = (
+                max(
+                    sessions,
+                    key=lambda session: (
+                        session.state.priority,
+                        session.updated_at,
+                    ),
+                ).state
+                if sessions
+                else AgentState.IDLE
+            )
+        else:
+            state, sessions = store.resolved_and_sessions()
         live = overlay.current
         for renderer in renderers:
             set_overlay = getattr(renderer, "set_overlay", None)
@@ -2575,6 +2667,10 @@ def _run_pipeline(
             _daemon.rotate_log()
 
     def handle(message: dict) -> None:
+        if orca.enabled and orca.observe_device_message(message):
+            return
+        if orca.enabled and not orca.active:
+            return
         # One clock read. This channel carries key events *and* lighting, so
         # nothing may be written to it while a burst is arriving.
         owner.note_input()
@@ -2757,12 +2853,20 @@ def build_parser() -> argparse.ArgumentParser:
                     help="stop after N seconds (0 = run until Ctrl-C)")
     rn.add_argument("--take-pad", action="store_true",
                     help="start even if another FreeMicro process holds the pad")
+    rn.add_argument("--orca", action="store_true",
+                    help="use Orca agents on layer 2; stay quiet elsewhere")
     rn.add_argument("--no-restart", action="store_true",
                     help="don't re-exec when FreeMicro itself is updated on "
                          "disk (for hacking on FreeMicro)")
     rn.add_argument("-v", "--verbose", action="store_true",
                     help="report routine lighting reasserts too (heartbeat)")
     rn.set_defaults(func=cmd_run)
+
+    of = sub.add_parser(
+        "orca-focus", help="focus one stable Orca Agent-key slot"
+    )
+    of.add_argument("slot", type=int, choices=range(1, 7), help="Agent key 1-6")
+    of.set_defaults(func=cmd_orca_focus)
 
     k = sub.add_parser("keys", help="bridge pad keys into your terminal")
     k.add_argument("--config", help=f"path to a pad config ({padconfig.FILENAME})")

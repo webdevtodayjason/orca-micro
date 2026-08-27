@@ -703,7 +703,9 @@ def test_the_render_loop_fires_the_alerter_on_a_transition(monkeypatch, tmp_path
 
 
 def test_update_check_reports_when_up_to_date(monkeypatch, capsys):
-    from freemicro import cli, __version__
+    from freemicro import cli
+    __version__ = "0.5.0"
+    monkeypatch.setattr(cli, "__version__", __version__)
     monkeypatch.setattr(cli, "_latest_pypi_version", lambda *a, **k: __version__)
     rc = cli.cmd_update(Namespace(check=True))
     out = capsys.readouterr().out
@@ -711,8 +713,21 @@ def test_update_check_reports_when_up_to_date(monkeypatch, capsys):
     assert "latest version" in out
 
 
+def test_orca_derivative_never_updates_from_upstream_pypi(monkeypatch, capsys):
+    monkeypatch.setattr(cli, "__version__", "0.5.0+orca.1")
+
+    def unexpected(*args, **kwargs):
+        raise AssertionError("fork updates must not query PyPI or run installers")
+
+    monkeypatch.setattr(cli, "_latest_pypi_version", unexpected)
+    monkeypatch.setattr("subprocess.run", unexpected)
+    assert cli.cmd_update(Namespace(check=False)) == 0
+    assert "orca-micro checkout" in capsys.readouterr().out
+
+
 def test_update_check_reports_and_signals_when_newer_exists(monkeypatch, capsys):
     from freemicro import cli
+    monkeypatch.setattr(cli, "__version__", "0.5.0")
     monkeypatch.setattr(cli, "_latest_pypi_version", lambda *a, **k: "99.0.0")
     rc = cli.cmd_update(Namespace(check=True))
     out = capsys.readouterr().out
@@ -723,6 +738,7 @@ def test_update_check_reports_and_signals_when_newer_exists(monkeypatch, capsys)
 
 def test_update_is_offline_safe(monkeypatch, capsys):
     from freemicro import cli
+    monkeypatch.setattr(cli, "__version__", "0.5.0")
     monkeypatch.setattr(cli, "_latest_pypi_version", lambda *a, **k: None)
     rc = cli.cmd_update(Namespace(check=True))
     assert rc == 0            # cannot confirm an update, so do not claim one

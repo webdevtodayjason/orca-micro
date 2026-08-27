@@ -1,0 +1,163 @@
+{
+  "keyboard": "codex_micro",
+  "language": "us",
+  "profile": {
+    "id": 0,
+    "name": "ChatGPT + Orca v2",
+    "layers": [
+      {
+        "id": 0,
+        "name": "ChatGPT",
+        "color": "#10A37F",
+        "layout": {
+          "encoders": [[
+            { "keycode": "KV_OAI_ENC_CC" },
+            { "keycode": "KV_OAI_ENC_CW" },
+            { "keycode": "KV_OAI_ENC_CLK" }
+          ]],
+          "joystick": { "type": "VENDOR", "sectors": [] },
+          "base": [
+            [{ "keycode": "KV_OAI_AG00" }, { "keycode": "KV_OAI_AG01" }],
+            [
+              { "keycode": "KV_OAI_AG02" }, { "keycode": "KV_OAI_AG03" },
+              { "keycode": "KV_OAI_AG04" }, { "keycode": "KV_OAI_AG05" }
+            ],
+            [
+              { "keycode": "KV_OAI_ACT06" }, { "keycode": "KV_OAI_ACT07" },
+              { "keycode": "KV_OAI_ACT08" }, { "keycode": "KV_OAI_ACT09" }
+            ],
+            [
+              { "keycode": "KV_OAI_ACT10" }, { "keycode": "KV_OAI_ACT11" },
+              { "keycode": "KV_OAI_ACT12" }
+            ]
+          ]
+        },
+        "os": 0
+      },
+      {
+        "id": 1,
+        "name": "Orca",
+        "color": "#22D3EE",
+        "layout": {
+          "encoders": [[
+            { "keycode": "KC_DOWN" },
+            { "keycode": "KC_UP" },
+            { "keycode": "KC_ENTER" }
+          ]],
+          "joystick": {
+            "type": "RADIAL",
+            "sectors": [
+              { "k": "KC_RIGHT", "a1": 0.875, "a2": 0.125 },
+              { "k": "KC_DOWN", "a1": 0.125, "a2": 0.375 },
+              { "k": "KC_LEFT", "a1": 0.375, "a2": 0.625 },
+              { "k": "KC_UP", "a1": 0.625, "a2": 0.875 }
+            ]
+          },
+          "base": [
+            [{ "keycode": "SA_1" }, { "keycode": "SA_2" }],
+            [
+              { "keycode": "SA_3" }, { "keycode": "SA_4" },
+              { "keycode": "SA_5" }, { "keycode": "SA_6" }
+            ],
+            [
+              { "keycode": "KC_TAB" }, { "keycode": "KC_ENTER" },
+              { "keycode": "KC_ESC" }, { "keycode": "KC_NONE" }
+            ],
+            [
+              { "keycode": "KC_NONE" }, { "keycode": "KC_NONE" },
+              { "keycode": "KC_ENTER" }
+            ]
+          ]
+        },
+        "os": 0,
+        "lights": {
+          "backlight": {
+            "effect": "breath", "brightness": 0.7, "speed": 0.17,
+            "magic": 1, "color": "#22D3EE"
+          },
+          "underglow": {
+            "effect": "solid", "brightness": 0.35, "speed": 0,
+            "magic": 1, "color": "#0891B2"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "name": "Future",
+        "color": "#A78BFA",
+        "layout": {
+          "encoders": [[
+            { "keycode": "KC_NONE" }, { "keycode": "KC_NONE" },
+            { "keycode": "KC_NONE" }
+          ]],
+          "joystick": { "type": "RADIAL", "sectors": [] },
+          "base": [
+            [{ "keycode": "KC_NONE" }, { "keycode": "KC_NONE" }],
+            [
+              { "keycode": "KC_NONE" }, { "keycode": "KC_NONE" },
+              { "keycode": "KC_NONE" }, { "keycode": "KC_NONE" }
+            ],
+            [
+              { "keycode": "KC_NONE" }, { "keycode": "KC_NONE" },
+              { "keycode": "KC_NONE" }, { "keycode": "KC_NONE" }
+            ],
+            [
+              { "keycode": "KC_NONE" }, { "keycode": "KC_NONE" },
+              { "keycode": "KC_NONE" }
+            ]
+          ]
+        },
+        "os": 0,
+        "lights": {
+          "backlight": {
+            "effect": "breath", "brightness": 0.35, "speed": 0.12,
+            "magic": 1, "color": "#A78BFA"
+          },
+          "underglow": {
+            "effect": "solid", "brightness": 0.2, "speed": 0,
+            "magic": 1, "color": "#6D28D9"
+          }
+        }
+      }
+    ]
+  },
+  "actions": [],
+  "multiactions": [],
+  "smartActions": [
+    {
+      "id": 1, "name": "Orca workspace 1", "type": "CMD_STEP",
+      "payload": { "cmd": "$HOME/.local/bin/freemicro orca-focus 1" },
+      "color": "#22D3EE"
+    },
+    {
+      "id": 2, "name": "Orca workspace 2", "type": "CMD_STEP",
+      "payload": { "cmd": "$HOME/.local/bin/freemicro orca-focus 2" },
+      "color": "#22D3EE"
+    },
+    {
+      "id": 3, "name": "Orca workspace 3", "type": "CMD_STEP",
+      "payload": { "cmd": "$HOME/.local/bin/freemicro orca-focus 3" },
+      "color": "#22D3EE"
+    },
+    {
+      "id": 4, "name": "Orca workspace 4", "type": "CMD_STEP",
+      "payload": { "cmd": "$HOME/.local/bin/freemicro orca-focus 4" },
+      "color": "#22D3EE"
+    },
+    {
+      "id": 5, "name": "Orca workspace 5", "type": "CMD_STEP",
+      "payload": { "cmd": "$HOME/.local/bin/freemicro orca-focus 5" },
+      "color": "#22D3EE"
+    },
+    {
+      "id": 6, "name": "Orca workspace 6", "type": "CMD_STEP",
+      "payload": { "cmd": "$HOME/.local/bin/freemicro orca-focus 6" },
+      "color": "#22D3EE"
+    }
+  ],
+  "actionGroups": [{ "id": 0, "name": "Default", "actionIds": [] }],
+  "multiactionGroups": [{ "id": 0, "name": "Default", "actionIds": [] }],
+  "smartActionGroups": [
+    { "id": 0, "name": "Default", "actionIds": [1, 2, 3, 4, 5, 6] }
+  ]
+}

@@ -99,6 +99,7 @@ _TTY_RE = re.compile(r"^/dev/[A-Za-z0-9._/-]{1,64}$")
 METHOD_TAB = "tab"
 METHOD_APP = "app"
 METHOD_NONE = "none"
+METHOD_ORCA = "orca"
 
 
 def app_name_for(program: str) -> str:
@@ -217,6 +218,7 @@ class FocusPlan:
     app: str = ""
     tty: str = ""
     script: str = ""
+    command: str = ""
     project: str = ""
     label: str = ""
     session: Optional[SessionState] = None
@@ -244,6 +246,8 @@ class FocusPlan:
             return f"focus {where} - {self.app} tab {self.tty}"
         if self.method == METHOD_APP:
             return f"focus {where} - {self.app} (tab unknown)"
+        if self.method == METHOD_ORCA:
+            return f"focus {where} - Orca terminal"
         if where:
             return f"focus {where} - does nothing: {self.reason}"
         return f"nothing on this key ({self.reason})"
@@ -272,6 +276,27 @@ def plan_for_session(
     project = normalise_project(project or session.cwd)
     label = label or project
     terminal = session.terminal
+    if terminal.program.casefold() == "orca":
+        from freemicro.integrations.orca import terminal_switch_command
+
+        command = terminal_switch_command(terminal.session)
+        if command:
+            return FocusPlan(
+                method=METHOD_ORCA,
+                app="Orca",
+                command=command,
+                project=project,
+                label=label,
+                session=session,
+            )
+        return FocusPlan(
+            method=METHOD_APP if fallback else METHOD_NONE,
+            app="Orca" if fallback else "",
+            project=project,
+            label=label,
+            session=session,
+            reason="Orca did not expose a live terminal handle",
+        )
     app = app_name_for(terminal.program)
     tty = session_tty(session, lookup=tty_lookup)
 
@@ -468,7 +493,14 @@ def current_slots(
         # Already decayed by the store; the policy is passed on anyway so a
         # caller handing in raw records reaches the same verdict. The whole
         # policy, never a timer at a time - that is how the two ever differed.
-        sessions = store.sessions()
+        from freemicro.integrations.orca import (
+            cached_sessions,
+            integration_active,
+        )
+
+        sessions = (
+            list(cached_sessions()) if integration_active() else store.sessions()
+        )
         decay = decay_of(store)
     except Exception:  # noqa: BLE001
         return []
@@ -544,12 +576,16 @@ def perform(plan: FocusPlan, backend: Any) -> bool:
     if plan.method == METHOD_APP and plan.app:
         backend.activate_app(plan.app)
         return True
+    if plan.method == METHOD_ORCA and plan.command:
+        backend.run_shell(plan.command, wait=False)
+        return True
     return False
 
 
 __all__ = [
     "METHOD_APP",
     "METHOD_NONE",
+    "METHOD_ORCA",
     "METHOD_TAB",
     "SCRIPTABLE_APPS",
     "TERMINAL_APPS",

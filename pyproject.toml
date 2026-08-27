@@ -4,24 +4,19 @@ build-backend = "hatchling.build"
 
 [project]
 name = "freemicro"
-version = "0.5.0"
-description = "Turn the OpenAI Codex Micro into a live status light for Claude Code: one Agent Key per project, lit with that project's real state, and every key remappable."
+version = "0.5.0+orca.1"
+description = "Experimental Orca integration for Work Louder Codex Micro, derived from FreeMicro."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { file = "LICENSE" }
-authors = [{ name = "Eli Benveniste" }]
+authors = [{ name = "Eli Benveniste" }, { name = "Jason Brashear / Web Dev Today" }]
 keywords = [
     "claude-code", "codex", "codex-micro", "macropad", "hid", "rgb",
     "coding-agents", "developer-tools", "ambient-computing", "status-light",
 ]
 classifiers = [
-    # Beta, not Alpha: the hook → state → LED loop is verified end to end on a
-    # physical unit and covered by a self-test anyone can re-run, the CLI is
-    # feature-complete for its stated scope, and the honest limits (one unit,
-    # one firmware, macOS-only pad support) are documented rather than implied
-    # by a status badge. Not "Production/Stable" until more than one pad and
-    # more than one firmware have been through it.
-    "Development Status :: 4 - Beta",
+    # Orca physical-input and RGB acceptance testing remains outstanding.
+    "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Environment :: MacOS X",
     "Intended Audience :: Developers",
@@ -55,11 +50,12 @@ dev = ["pytest>=7", "pytest-cov", "ruff"]
 freemicro = "freemicro.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/eliBenven/freemicro"
-Repository = "https://github.com/eliBenven/freemicro"
-Issues = "https://github.com/eliBenven/freemicro/issues"
-Changelog = "https://github.com/eliBenven/freemicro/blob/main/CHANGELOG.md"
-Documentation = "https://github.com/eliBenven/freemicro/blob/main/README.md"
+Homepage = "https://github.com/webdevtodayjason/orca-micro"
+Repository = "https://github.com/webdevtodayjason/orca-micro"
+Issues = "https://github.com/webdevtodayjason/orca-micro/issues"
+Changelog = "https://github.com/webdevtodayjason/orca-micro/blob/main/CHANGELOG.md"
+Documentation = "https://github.com/webdevtodayjason/orca-micro/blob/main/README.md"
+Upstream = "https://github.com/eliBenven/freemicro"
 "Wire protocol" = "https://github.com/eliBenven/freemicro/blob/main/docs/PROTOCOL.md"
 
 [tool.hatch.build.targets.wheel]
@@ -83,6 +79,8 @@ include = [
     "CONTRIBUTING.md",
     "CODE_OF_CONDUCT.md",
     "LICENSE",
+    "ATTRIBUTION.md",
+    "SECURITY.md",
 ]
 
 [tool.pytest.ini_options]

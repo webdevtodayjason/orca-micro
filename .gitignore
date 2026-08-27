@@ -27,3 +27,10 @@ htmlcov/
 
 # Browser-automation artifacts from UI verification
 .playwright-mcp/
+
+# Local agent state and the owner's original device export
+.omx/
+Default-profile.json
+.env
+.env.*
+!.env.example

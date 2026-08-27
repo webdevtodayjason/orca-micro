@@ -4,6 +4,17 @@ All notable changes to FreeMicro are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0+orca.1] - 2026-08-27
+
+### Orca Micro derivative (experimental)
+- Added Orca CLI state discovery, terminal focus, and touch-layer polling.
+- Added an editable three-layer Input profile with six command Smart Actions.
+- Added installation, troubleshooting, rollback, attribution, and status docs.
+- Retained FreeMicro history and MIT notices; disabled upstream PyPI updating
+  and publishing for the derivative.
+- Known gaps: physical-button end-to-end validation, GUI command discovery,
+  live RGB on ordinary layers, and reliable unattended coexistence.
+
 ## [0.5.0] - 2026-07-27
 
 ### Added
